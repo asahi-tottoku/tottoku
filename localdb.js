@@ -379,10 +379,16 @@
   });
 
   // ---------------------------------------------------------------- 保存
+  // リンクにしてよいのは http・https だけ(javascript: などを保存すると、押したときにプログラムが動くおそれがある)
+  function webUrl(v) {
+    const s = String(v || "").trim();
+    try { return /^https?:$/.test(new URL(s).protocol) ? s : ""; } catch (e) { return ""; }
+  }
+
   // name: 保存の画面で自分で付けた名前(そのまま名前にする)。title: 共有メニューから届いたページの題名(サイト名の飾りを外す)
   // box_id: 箱の中で保存したときの箱(フォルダはその箱の中から選ぶ)。共有メニューなど外からは null
   function addItem({ url = "", text = "", title = "", name = "", note = "", kind = "", folder_id = null, box_id = null }) {
-    url = String(url || "").trim();
+    url = webUrl(url);
     name = String(name || "").replace(/\s+/g, " ").trim().slice(0, 120);
     text = [name || title, text].filter(Boolean).join("\n").trim();
     if (!url) { const m = text.match(URL_RE); url = m ? m[0] : ""; }
@@ -434,6 +440,7 @@
     const items = data.items.map((r) => {
       const it = { ...r };
       it.id = Number(r.id);
+      for (const k of ["url", "reserve_url", "shop_url", "image"]) it[k] = webUrl(r[k]);
       it.tags = Array.isArray(r.tags) ? r.tags : (() => { try { return JSON.parse(r.tags || "[]"); } catch (e) { return []; } })();
       it.status = "done";
       it.created_at = Number(r.created_at) || Date.now() / 1000;
